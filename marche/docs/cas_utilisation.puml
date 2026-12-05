@@ -1,0 +1,119 @@
+@startuml
+left to right direction
+
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor Visiteur
+actor Client
+actor Vendeur
+actor Administrateur
+actor "Service de paiement" as Paiement
+actor "Transporteur simulé" as Transporteur
+
+rectangle "Application Place de marché" {
+
+    package "Gestion des comptes" {
+        usecase "S'inscrire" as UC1
+        usecase "Se connecter" as UC2
+        usecase "Se déconnecter" as UC3
+        usecase "Gérer ses adresses" as UC4
+        usecase "Demander l'ouverture\nd'une boutique" as UC5
+    }
+
+    package "Catalogue et recherche" {
+        usecase "Consulter les produits" as UC6
+        usecase "Rechercher un produit" as UC7
+        usecase "Filtrer les produits" as UC8
+        usecase "Consulter les détails\nd'un produit" as UC9
+    }
+
+    package "Gestion des commandes" {
+        usecase "Gérer son panier" as UC10
+        usecase "Valider le panier" as UC11
+        usecase "Passer une commande" as UC12
+        usecase "Payer une commande" as UC13
+        usecase "Consulter ses commandes" as UC14
+        usecase "Annuler une commande" as UC15
+        usecase "Suivre une livraison" as UC16
+        usecase "Donner un avis" as UC17
+    }
+
+    package "Espace vendeur" {
+        usecase "Gérer sa boutique" as UC18
+        usecase "Gérer ses offres" as UC19
+        usecase "Gérer le stock" as UC20
+        usecase "Consulter les sous-commandes" as UC21
+        usecase "Préparer une commande" as UC22
+        usecase "Expédier une commande" as UC23
+        usecase "Consulter ses revenus" as UC24
+    }
+
+    package "Administration" {
+        usecase "Valider une boutique" as UC25
+        usecase "Suspendre ou réactiver\nune boutique" as UC26
+        usecase "Gérer les catégories" as UC27
+        usecase "Gérer les commissions" as UC28
+        usecase "Consulter le tableau de bord" as UC29
+    }
+
+    package "Suivi et paiement" {
+        usecase "Confirmer le paiement" as UC30
+        usecase "Rembourser une commande" as UC31
+        usecase "Enregistrer les événements\nde livraison" as UC32
+    }
+}
+
+' Visiteur
+Visiteur --> UC6
+Visiteur --> UC7
+Visiteur --> UC8
+Visiteur --> UC9
+Visiteur --> UC1
+
+' Client
+Client --> UC2
+Client --> UC3
+Client --> UC4
+Client --> UC5
+Client --> UC10
+Client --> UC11
+Client --> UC12
+Client --> UC13
+Client --> UC14
+Client --> UC15
+Client --> UC16
+Client --> UC17
+
+' Vendeur
+Vendeur --> UC2
+Vendeur --> UC3
+Vendeur --> UC18
+Vendeur --> UC19
+Vendeur --> UC20
+Vendeur --> UC21
+Vendeur --> UC22
+Vendeur --> UC23
+Vendeur --> UC24
+
+' Administrateur
+Administrateur --> UC2
+Administrateur --> UC3
+Administrateur --> UC25
+Administrateur --> UC26
+Administrateur --> UC27
+Administrateur --> UC28
+Administrateur --> UC29
+Administrateur --> UC31
+
+' Services externes
+Paiement --> UC30
+Paiement --> UC31
+Transporteur --> UC32
+
+' Relations entre cas d'utilisation
+UC12 ..> UC11 : <<include>>
+UC13 ..> UC30 : <<include>>
+UC23 ..> UC32 : <<include>>
+
+@enduml
