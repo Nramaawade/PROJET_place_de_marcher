@@ -1,0 +1,205 @@
+@startuml
+enum Role {
+  CLIENT
+  VENDEUR
+  ADMIN
+}
+enum StatutBoutique {
+  EN_ATTENTE
+  VALIDEE
+  SUSPENDUE
+}
+class Utilisateur {
+  - id : long
+  - nom : String
+  - email : String
+  - telephone : String
+  - motDePasseHache : String
+  - sel : String
+  - roles : Set<Role>
+  + aLeRole(r : Role) : boolean
+}
+class Adresse {
+  - id : long
+  - rue : String
+  - ville : String
+  - parDefaut : boolean
+}
+class Boutique {
+  - id : long
+  - nom : String
+  - description : String
+  - coordonneesReversement : String
+  - statut : StatutBoutique
+  - tauxCommission : BigDecimal
+  - dateDemande : LocalDateTime
+  + valider() : void
+  + suspendre() : void
+  + reactiver() : void
+  + peutPublier() : boolean
+}
+Utilisateur "1" *-- "0..*" Adresse : possède
+Utilisateur "1" -- "0..1" Boutique : gère
+Utilisateur ..> Role
+Boutique ..> StatutBoutique
+
+' --- Catalogue et stocks ---
+enum EtatOffre {
+  NEUF
+  OCCASION
+}
+enum TypeMouvement {
+  ENTREE
+  SORTIE
+  RESERVATION
+  LIBERATION
+  AJUSTEMENT
+}
+class Categorie {
+  - id : long
+  - nom : String
+  - tauxCommission : BigDecimal
+}
+class Produit {
+  - id : long
+  - nom : String
+  - description : String
+  - marque : String
+  - dateCreation : LocalDateTime
+}
+class Attribut {
+  - nom : String
+  - valeur : String
+}
+class Offre {
+  - id : long
+  - prix : BigDecimal
+  - etat : EtatOffre
+  - stockPhysique : int
+  - stockReserve : int
+  - seuilAlerte : int
+  - active : boolean
+  - version : int
+  + stockDisponible() : int
+  + reserver(q : int) : void
+  + liberer(q : int) : void
+  + decrementer(q : int) : void
+  + activer() : void
+  + desactiver() : void
+}
+class MouvementStock {
+  - id : long
+  - type : TypeMouvement
+  - quantite : int
+  - date : LocalDateTime
+}
+Categorie "0..1" -- "0..*" Categorie : parente
+Categorie "1" -- "0..*" Produit : classe
+Produit "1" *-- "0..*" Attribut : décrit par
+Produit "1" -- "0..*" Offre : proposé dans
+Boutique "1" -- "0..*" Offre : publie
+Offre "1" *-- "0..*" MouvementStock : historise
+Offre ..> EtatOffre
+MouvementStock ..> TypeMouvement
+
+' --- Panier, commandes, paiement, livraison ---
+enum StatutCommande {
+  EN_ATTENTE
+  PAYEE
+  LIVREE
+  ANNULEE
+  EXPIREE
+}
+enum StatutSousCommande {
+  EN_ATTENTE
+  PAYEE
+  EN_PREPARATION
+  EXPEDIEE
+  LIVREE
+  ANNULEE
+}
+enum StatutPaiement {
+  EN_COURS
+  REUSSI
+  ECHOUE
+  REMBOURSE
+}
+enum StatutSuivi {
+  PREPAREE
+  EXPEDIEE
+  EN_TRANSIT
+  LIVREE
+  ECHEC
+}
+class Panier {
+  - id : long
+  + total() : BigDecimal
+}
+class LignePanier {
+  - quantite : int
+}
+class Commande {
+  - id : long
+  - dateCreation : LocalDateTime
+  - statut : StatutCommande
+  - adresseLivraison : String
+  + total() : BigDecimal
+  + annuler() : void
+  + estExpiree(maintenant : LocalDateTime) : boolean
+}
+class SousCommande {
+  - id : long
+  - statut : StatutSousCommande
+  + total() : BigDecimal
+  + changerStatut(s : StatutSousCommande) : void
+}
+class LigneCommande {
+  - id : long
+  - quantite : int
+  - prixUnitaire : BigDecimal
+  - tauxCommission : BigDecimal
+  + sousTotal() : BigDecimal
+  + commission() : BigDecimal
+  + netVendeur() : BigDecimal
+}
+class Paiement {
+  - id : long
+  - idTransaction : String
+  - montant : BigDecimal
+  - statut : StatutPaiement
+  - date : LocalDateTime
+  + confirmer() : void
+  + rembourser() : void
+}
+class Expedition {
+  - id : long
+  - transporteur : String
+  - numeroSuivi : String
+}
+class EvenementSuivi {
+  - statut : StatutSuivi
+  - date : LocalDateTime
+}
+class Avis {
+  - id : long
+  - note : int
+  - commentaire : String
+  - date : LocalDateTime
+}
+Utilisateur "1" -- "0..1" Panier : remplit
+Panier "1" *-- "0..*" LignePanier : contient
+Offre "1" -- "0..*" LignePanier : choisie
+Utilisateur "1" -- "0..*" Commande : passe
+Commande "1" *-- "1..*" SousCommande : découpée en
+Boutique "1" -- "0..*" SousCommande : traite
+SousCommande "1" *-- "1..*" LigneCommande : contient
+Offre "1" -- "0..*" LigneCommande : achetée
+Commande "1" -- "0..*" Paiement : réglée par
+SousCommande "1" -- "0..1" Expedition : expédiée par
+Expedition "1" *-- "0..*" EvenementSuivi : suivie par
+LigneCommande "1" -- "0..1" Avis : évaluée par
+Commande ..> StatutCommande
+SousCommande ..> StatutSousCommande
+Paiement ..> StatutPaiement
+EvenementSuivi ..> StatutSuivi
+@enduml
