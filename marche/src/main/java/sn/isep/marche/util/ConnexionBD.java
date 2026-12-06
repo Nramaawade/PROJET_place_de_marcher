@@ -24,7 +24,7 @@ public final class ConnexionBD {
                 p.getProperty("db.url"), p.getProperty("db.user"), p.getProperty("db.password"));
     }
 
-    // Test rapide de la connexion
+ // Test rapide de la connexion
     public static void main(String[] args) throws SQLException {
         try (Connection c = ouvrir()) {
             System.out.println("Connexion réussie !");
