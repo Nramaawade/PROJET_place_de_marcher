@@ -12,8 +12,10 @@ import sn.isep.marche.dao.CategorieDao;
 import sn.isep.marche.dao.CategorieDaoJdbc;
 import sn.isep.marche.dao.ProduitDao;
 import sn.isep.marche.dao.ProduitDaoJdbc;
+import sn.isep.marche.modele.Attribut;
 import sn.isep.marche.modele.Categorie;
 import sn.isep.marche.modele.Produit;
+import sn.isep.marche.modele.Role;
 import sn.isep.marche.util.ConnexionBD;
 
 /** Règles du catalogue : EF-05 (arbre de catégories) et EF-06 (fiches produit). */
@@ -24,6 +26,48 @@ public class CatalogueService {
     private final ProduitDao produitDao = new ProduitDaoJdbc();
 
     // ---------- Règles pures, testables sans base de données ----------
+
+    public static final int NOM_PRODUIT_MAX = 150;
+    public static final int MARQUE_MAX = 100;
+    public static final int NOM_ATTRIBUT_MAX = 50;
+    public static final int VALEUR_ATTRIBUT_MAX = 100;
+    public static final int ATTRIBUTS_MAX = 30;
+
+    /** EF-06 : les limites correspondent aux colonnes de la base (sinon MySQL refuserait l'insertion). */
+    public static void validerProduit(Produit p) throws MetierException {
+        validerNom(p.nom(), "Le nom du produit");
+        if (p.nom().trim().length() > NOM_PRODUIT_MAX) {
+            throw new MetierException("Le nom du produit est limité à " + NOM_PRODUIT_MAX + " caractères.");
+        }
+        if (p.marque() != null && p.marque().trim().length() > MARQUE_MAX) {
+            throw new MetierException("La marque est limitée à " + MARQUE_MAX + " caractères.");
+        }
+        validerAttributs(p.attributs());
+    }
+
+    /** Pas d'attribut vide, pas de doublon (même nom et même valeur : clé primaire de la table). */
+    public static void validerAttributs(List<Attribut> attributs) throws MetierException {
+        if (attributs == null) {
+            return;
+        }
+        if (attributs.size() > ATTRIBUTS_MAX) {
+            throw new MetierException("Un produit ne peut pas avoir plus de " + ATTRIBUTS_MAX + " attributs.");
+        }
+        java.util.Set<String> vus = new java.util.HashSet<>();
+        for (Attribut a : attributs) {
+            if (a.nom() == null || a.nom().isBlank() || a.valeur() == null || a.valeur().isBlank()) {
+                throw new MetierException("Chaque attribut doit avoir un nom et une valeur.");
+            }
+            if (a.nom().trim().length() > NOM_ATTRIBUT_MAX || a.valeur().trim().length() > VALEUR_ATTRIBUT_MAX) {
+                throw new MetierException("Attribut « " + a.nom() + " » trop long (nom " + NOM_ATTRIBUT_MAX
+                        + ", valeur " + VALEUR_ATTRIBUT_MAX + " caractères maximum).");
+            }
+            if (!vus.add(a.nom().trim().toLowerCase() + "=" + a.valeur().trim().toLowerCase())) {
+                throw new MetierException("L'attribut « " + a.nom().trim() + " : " + a.valeur().trim()
+                        + " » est en double.");
+            }
+        }
+    }
 
     public static void validerNom(String nom, String champ) throws MetierException {
         if (nom == null || nom.isBlank()) {
@@ -66,6 +110,7 @@ public class CatalogueService {
     // ---------- Opérations (avec transaction JDBC explicite) ----------
 
     public long creerCategorie(String nom, Long parentId, BigDecimal taux) throws MetierException, SQLException {
+        Session.exiger(Role.ADMIN);
         validerNom(nom, "Le nom de la catégorie");
         validerTaux(taux);
         try (Connection c = ConnexionBD.ouvrir()) {
@@ -85,6 +130,7 @@ public class CatalogueService {
     }
 
     public void deplacerCategorie(long id, Long nouveauParentId) throws MetierException, SQLException {
+        Session.exiger(Role.ADMIN);
         try (Connection c = ConnexionBD.ouvrir()) {
             c.setAutoCommit(false);
             try {
@@ -115,7 +161,10 @@ public class CatalogueService {
     }
 
     public long creerProduit(Produit p) throws MetierException, SQLException {
-        validerNom(p.nom(), "Le nom du produit");
+        if (!Session.aLeRole(Role.ADMIN)) {
+            Session.exiger(Role.VENDEUR);
+        }
+        validerProduit(p);
         try (Connection c = ConnexionBD.ouvrir()) {
             c.setAutoCommit(false);
             try {
@@ -139,4 +188,3 @@ public class CatalogueService {
         }
     }
 }
-
