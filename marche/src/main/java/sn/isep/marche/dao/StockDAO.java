@@ -12,35 +12,49 @@ public class StockDAO {
     // Ajouter du stock
     public void ajouterStock(long offreId, int quantite)
             throws SQLException {
-
         executerMouvement(offreId, quantite, "ENTREE");
     }
 
     // Sortir du stock
     public void sortirStock(long offreId, int quantite)
             throws SQLException {
-
         executerMouvement(offreId, quantite, "SORTIE");
     }
 
     // Réserver du stock
     public void reserverStock(long offreId, int quantite)
             throws SQLException {
-
         executerMouvement(offreId, quantite, "RESERVATION");
+    }
+
+    // Réserver du stock avec une connexion existante
+    public void reserverStock(Connection connexion,
+                              long offreId,
+                              int quantite) throws SQLException {
+
+        executerMouvement(connexion, offreId, quantite, "RESERVATION");
     }
 
     // Libérer une réservation
     public void libererStock(long offreId, int quantite)
             throws SQLException {
-
         executerMouvement(offreId, quantite, "LIBERATION");
     }
 
-    // Exécuter un mouvement dans une transaction
-    private void executerMouvement(
-            long offreId, int quantite, String type)
+    // Exécuter un mouvement avec une connexion existante
+    private void executerMouvement(Connection connexion,
+                                   long offreId,
+                                   int quantite,
+                                   String type)
             throws SQLException {
+
+        if (connexion == null) {
+            throw new IllegalArgumentException("Connexion invalide.");
+        }
+
+        if (offreId <= 0 || quantite <= 0) {
+            throw new IllegalArgumentException("Paramètres invalides.");
+        }
 
         String sql;
 
@@ -86,45 +100,54 @@ public class StockDAO {
                 VALUES (?, ?, ?)
                 """;
 
+        try (PreparedStatement ps = connexion.prepareStatement(sql);
+             PreparedStatement historique =
+                     connexion.prepareStatement(sqlHistorique)) {
+
+            ps.setInt(1, quantite);
+            ps.setLong(2, offreId);
+
+            if (type.equals("SORTIE")
+                    || type.equals("RESERVATION")
+                    || type.equals("LIBERATION")) {
+                ps.setInt(3, quantite);
+            }
+
+            if (ps.executeUpdate() == 0) {
+                throw new SQLException(
+                        "Opération impossible : offre introuvable "
+                                + "ou stock insuffisant.");
+            }
+
+            historique.setLong(1, offreId);
+            historique.setString(2, type);
+            historique.setInt(3, quantite);
+
+            historique.executeUpdate();
+        }
+    }
+
+    // Exécuter un mouvement avec sa propre transaction
+    private void executerMouvement(long offreId,
+                                   int quantite,
+                                   String type)
+            throws SQLException {
+
+        if (offreId <= 0 || quantite <= 0) {
+            throw new IllegalArgumentException("Paramètres invalides.");
+        }
+
         try (Connection connexion = ConnexionBD.ouvrir()) {
 
             connexion.setAutoCommit(false);
 
-            try (PreparedStatement ps =
-                         connexion.prepareStatement(sql);
-                 PreparedStatement historique =
-                         connexion.prepareStatement(sqlHistorique)) {
-
-                ps.setInt(1, quantite);
-                ps.setLong(2, offreId);
-
-                if (type.equals("SORTIE")
-                        || type.equals("RESERVATION")
-                        || type.equals("LIBERATION")) {
-                    ps.setInt(3, quantite);
-                }
-
-                if (ps.executeUpdate() == 0) {
-                    throw new SQLException(
-                            "Opération impossible : offre introuvable "
-                                    + "ou stock insuffisant.");
-                }
-
-                historique.setLong(1, offreId);
-                historique.setString(2, type);
-                historique.setInt(3, quantite);
-
-                historique.executeUpdate();
-
+            try {
+                executerMouvement(connexion, offreId, quantite, type);
                 connexion.commit();
 
-            } catch (SQLException e) {
-
+            } catch (SQLException | RuntimeException e) {
                 connexion.rollback();
                 throw e;
-
-            } finally {
-                connexion.setAutoCommit(true);
             }
         }
     }
@@ -241,25 +264,28 @@ public class StockDAO {
 
         return mouvements;
     }
+
+    // Vérifier si le stock est en alerte
     public boolean estEnAlerte(long offreId) throws SQLException {
-    String sql = """
-        SELECT (stock_physique - stock_reserve) <= seuil_alerte
-        FROM offre
-        WHERE id = ?
-    """;
 
-    try (Connection connexion = ConnexionBD.ouvrir();
-         PreparedStatement ps = connexion.prepareStatement(sql)) {
+        String sql = """
+                SELECT (stock_physique - stock_reserve) <= seuil_alerte
+                FROM offre
+                WHERE id = ?
+                """;
 
-        ps.setLong(1, offreId);
+        try (Connection connexion = ConnexionBD.ouvrir();
+             PreparedStatement ps = connexion.prepareStatement(sql)) {
 
-        try (ResultSet rs = ps.executeQuery()) {
-            if (rs.next()) {
-                return rs.getBoolean(1);
+            ps.setLong(1, offreId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getBoolean(1);
+                }
+
+                throw new SQLException("Offre introuvable.");
             }
-
-            throw new SQLException("Offre introuvable.");
         }
     }
-}
 }
