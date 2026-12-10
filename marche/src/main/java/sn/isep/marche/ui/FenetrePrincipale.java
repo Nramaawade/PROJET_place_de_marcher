@@ -57,6 +57,10 @@ public class FenetrePrincipale extends JFrame {
 
         if (Session.aLeRole(Role.VENDEUR)) {
             ajouter("Mes offres", new PanneauMesOffres());
+            ajouter("Expéditions", new PanneauExpeditions());
+        }
+        if (Session.aLeRole(Role.VENDEUR) || Session.aLeRole(Role.ADMIN)) {
+            ajouter("Nouveau produit", new PanneauNouveauProduit());
         }
 
         menu.add(Box.createVerticalGlue());
