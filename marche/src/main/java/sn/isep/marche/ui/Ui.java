@@ -81,17 +81,27 @@ public final class Ui {
     }
 
     public static JButton boutonMenu(String texte) {
-        JButton b = new JButton(texte);
-        b.setFont(POLICE_GRAS);
-        b.setForeground(Color.WHITE);
-        b.setBackground(VERT);
-        b.setOpaque(true);
-        b.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
-        b.setFocusPainted(false);
-        b.setHorizontalAlignment(JButton.LEFT);
-        b.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
-        return b;
-    }
+
+    JButton b = new JButton(texte);
+
+    // Forcer le style graphique Swing
+    b.setUI(new javax.swing.plaf.basic.BasicButtonUI());
+
+    b.setFont(POLICE_GRAS);
+    b.setForeground(Color.WHITE);
+    b.setBackground(VERT);
+
+    b.setOpaque(true);
+    b.setContentAreaFilled(true);
+    b.setBorderPainted(false);
+    b.setFocusPainted(false);
+
+    b.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
+    b.setHorizontalAlignment(JButton.LEFT);
+    b.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+
+    return b;
+}
 
     public static JLabel titre(String texte) {
         JLabel l = new JLabel(texte);

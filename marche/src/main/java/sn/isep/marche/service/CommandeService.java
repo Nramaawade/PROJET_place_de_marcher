@@ -138,6 +138,26 @@ public class CommandeService {
     }
 
     /**
+     * Récupère l'historique des commandes d'un utilisateur.
+     */
+    public List<Commande> listerCommandes(long utilisateurId)
+            throws SQLException {
+
+        if (utilisateurId <= 0) {
+            throw new IllegalArgumentException(
+                    "Identifiant utilisateur invalide."
+            );
+        }
+
+        try (Connection connexion = ConnexionBD.ouvrir()) {
+            return commandeDAO.listerParUtilisateur(
+                    connexion,
+                    utilisateurId
+            );
+        }
+    }
+
+    /**
      * Récupère les articles du panier et vérifie les offres.
      */
     private List<ArticlePanier> recupererArticlesPanier(
@@ -303,4 +323,20 @@ public class CommandeService {
             BigDecimal prixUnitaire
     ) {
     }
+
+    /**
+ * Calcule le montant total d'une commande.
+ */
+public BigDecimal calculerMontant(long commandeId) throws SQLException {
+
+    if (commandeId <= 0) {
+        throw new IllegalArgumentException(
+                "Identifiant de commande invalide."
+        );
+    }
+
+    try (Connection connexion = ConnexionBD.ouvrir()) {
+        return commandeDAO.calculerMontant(connexion, commandeId);
+    }
+}
 }

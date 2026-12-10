@@ -1,5 +1,9 @@
 package sn.isep.marche.ui;
 
+import java.awt.Window;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -82,11 +86,36 @@ public class PanneauRecherche extends JPanel implements Ecran {
         gauche.getViewport().setOpaque(false);
         gauche.setOpaque(false);
         add(gauche, BorderLayout.WEST);
+         table.setRowHeight(24);
+table.getColumnModel().getColumn(0).setPreferredWidth(260);
 
-        table.setRowHeight(24);
-        table.getColumnModel().getColumn(0).setPreferredWidth(260);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+table.setToolTipText("Double-cliquez sur un produit pour voir ses offres.");
 
+table.addMouseListener(new MouseAdapter() {
+    @Override
+    public void mouseClicked(MouseEvent e) {
+        if (e.getClickCount() == 2) {
+            int ligne = table.getSelectedRow();
+
+            if (ligne >= 0) {
+                ResumeProduit produit = modele.get(
+                    table.convertRowIndexToModel(ligne)
+                );
+
+                Window parent = SwingUtilities.getWindowAncestor(
+                    PanneauRecherche.this
+                );
+
+                PanneauOffresProduit fenetre =
+                    new PanneauOffresProduit(parent, produit);
+
+                fenetre.setVisible(true);
+            }
+        }
+    }
+});
+
+add(new JScrollPane(table), BorderLayout.CENTER);
         JPanel bas = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 4));
         bas.setOpaque(false);
         bas.add(precedent);
@@ -299,6 +328,9 @@ public class PanneauRecherche extends JPanel implements Ecran {
             lignes = nouvelles;
             fireTableDataChanged();
         }
+        ResumeProduit get(int index) {
+    return lignes.get(index);
+}
 
         @Override
         public int getRowCount() {

@@ -6,5 +6,16 @@ import java.util.List;
 import sn.isep.marche.modele.OffreVue;
 
 public interface OffreVueDao {
-    List<OffreVue> listerParBoutique(Connection c, long boutiqueId, int limite, int decalage) throws SQLException;
+
+    List<OffreVue> listerParBoutique(
+            Connection c,
+            long boutiqueId,
+            int limite,
+            int decalage
+    ) throws SQLException;
+
+    List<OffreVue> listerParProduit(
+            Connection c,
+            long produitId
+    ) throws SQLException;
 }
