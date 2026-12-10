@@ -36,6 +36,9 @@ public class FenetrePrincipale extends JFrame {
         logo.setBorder(BorderFactory.createEmptyBorder(18, 16, 18, 16));
         menu.add(logo);
 
+        if (Session.aLeRole(Role.VENDEUR) || Session.aLeRole(Role.ADMIN)) {
+            ajouter("Tableau de bord", new PanneauAccueil());
+        }
         ajouter("Rechercher", new PanneauRecherche());
         if (Session.aLeRole(Role.ADMIN)) {
             ajouter("Catégories", new PanneauCategories());
