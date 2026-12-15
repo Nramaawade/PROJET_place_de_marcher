@@ -40,6 +40,10 @@ public class FenetrePrincipale extends JFrame {
             ajouter("Tableau de bord", new PanneauAccueil());
         }
         ajouter("Rechercher", new PanneauRecherche());
+        if (Session.aLeRole(Role.CLIENT)) {
+           ajouter("Mon panier", new PanneauPanier());
+           ajouter("Mes commandes", new PanneauMesCommandes());
+}
         if (Session.aLeRole(Role.ADMIN)) {
             ajouter("Catégories", new PanneauCategories());
         }
